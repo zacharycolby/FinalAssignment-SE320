@@ -162,7 +162,7 @@ export default function Crisis() {
           <div className="card">
             <h2 className="font-semibold text-gray-900 mb-2">Check Your Text for Risk Indicators</h2>
             <p className="text-sm text-gray-500 mb-4">
-              Paste or type something you've written to get an AI assessment of crisis indicators.
+              Paste or type something you&apos;ve written to get an AI assessment of crisis indicators.
             </p>
             <textarea className="textarea mb-4" rows={5}
               placeholder="Type or paste text here to analyze..."

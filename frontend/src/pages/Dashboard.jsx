@@ -128,7 +128,7 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-gray-900">
           Good {new Date().getHours() < 12 ? 'morning' : 'afternoon'}, {user?.username} 👋
         </h1>
-        <p className="text-gray-500 mt-1">Here's your progress overview</p>
+        <p className="text-gray-500 mt-1">Here&apos;s your progress overview</p>
       </div>
 
       {/* Stat cards */}

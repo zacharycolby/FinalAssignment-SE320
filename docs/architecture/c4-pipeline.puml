@@ -1,0 +1,68 @@
+@startuml c4-pipeline
+!theme plain
+skinparam backgroundColor #FAFAFA
+skinparam defaultFontSize 12
+skinparam arrowColor #555555
+
+title CI/CD Pipeline — Stage-Gate Architecture (GitHub Actions)
+
+|Developer|
+start
+:git push to branch;
+
+|**ci.yml**\nCI Pipeline|
+:Checkout code;
+fork
+  :**Build**\nmvn compile\nnpm run build;
+fork again
+  :**Secret Scan**\nGitleaks;
+end fork
+
+:Build artifact available;
+
+fork
+  :**Unit Tests**\nmvn test\n+ JaCoCo ≥80%;
+fork again
+  :**Integration Tests**\nmvn verify;
+fork again
+  :**Code Quality**\nCheckstyle\nSpotBugs;
+fork again
+  :**OWASP Check**\nDependency CVE scan\n(CVSS < 7 gate);
+end fork
+
+:CI Gate ✅;
+
+|**cd-build.yml**\nCD Build (on merge to main)|
+:Maven package -DskipTests;
+fork
+  :Docker build backend\n(multi-stage, JRE 22);
+fork again
+  :Docker build frontend\n(Node → Nginx);
+end fork
+:Push images → ghcr.io;
+
+:Smoke test\ndocker compose up;
+:Health checks\n+ auth API test;
+:Smoke test ✅;
+
+|**cd-deploy.yml**\nCD Deploy (after cd-build passes)|
+:SSH to EC2;
+:scp docker-compose.yml;
+:docker compose pull;
+fork
+  :Restart backend\n--no-deps --wait;
+fork again
+  note right: Frontend waits\nfor backend healthy
+end fork
+:Restart frontend\n--no-deps --wait;
+:Post-deploy verify\n- /actuator/health\n- :3000 frontend\n- /swagger-ui.html;
+
+if (Healthy?) then (yes)
+  :Notify success 🚀;
+  stop
+else (no)
+  :Rollback\ndocker compose down\ndocker compose up;
+  stop
+endif
+
+@enduml

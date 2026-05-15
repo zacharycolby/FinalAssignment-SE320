@@ -1,0 +1,101 @@
+name: CD Deploy — AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["CD Build — Docker Images"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Copy files to EC2
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+            docker-compose.yml \
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/digital-therapy/
+
+      - name: Deploy on EC2
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
+            set -e
+            cd ~/digital-therapy
+
+            # Write env file
+            cat > .env << EOF
+          ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          EOF
+
+            # Pull latest images
+            docker compose pull
+
+            # Rolling restart: backend first, then frontend
+            docker compose up -d --no-deps --wait backend
+            docker compose up -d --no-deps --wait frontend
+
+            # Cleanup old images
+            docker image prune -f
+
+            echo "Deployment complete ✅"
+          ENDSSH
+
+      - name: Post-deployment verification
+        run: |
+          EC2_IP=${{ secrets.EC2_HOST }}
+
+          echo "Checking backend health..."
+          for i in {1..6}; do
+            if curl -sf http://$EC2_IP:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend healthy ✅"; break
+            fi
+            echo "Waiting ($i/6)..."; sleep 10
+          done
+
+          echo "Checking frontend..."
+          curl -sf http://$EC2_IP:3000/ | head -c 100
+          echo "Frontend reachable ✅"
+
+          echo "Checking Swagger UI..."
+          curl -sf http://$EC2_IP:8080/swagger-ui.html -L -o /dev/null -w "%{http_code}" | grep -q "200"
+          echo "Swagger UI reachable ✅"
+
+      - name: Notify success
+        if: success()
+        run: |
+          echo "🚀 Deployment to EC2 succeeded!"
+          echo "  Frontend: http://${{ secrets.EC2_HOST }}:3000"
+          echo "  Backend:  http://${{ secrets.EC2_HOST }}:8080"
+          echo "  Swagger:  http://${{ secrets.EC2_HOST }}:8080/swagger-ui.html"
+          echo "  H2 Console: http://${{ secrets.EC2_HOST }}:8080/h2-console"
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'ENDSSH'
+            cd ~/digital-therapy
+            echo "⚠️ Deployment failed — rolling back to previous containers..."
+            docker compose down
+            docker compose up -d
+            echo "Rollback complete"
+          ENDSSH

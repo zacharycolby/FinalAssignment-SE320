@@ -1,0 +1,26 @@
+@startuml c4-container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Container Diagram — Digital Therapy Assistant
+
+Person(user, "Patient", "Web browser user")
+Person(aiClient, "AI Client", "MCP client (e.g. Claude Desktop)")
+
+System_Boundary(dta, "Digital Therapy Assistant") {
+    Container(frontend, "React SPA", "React 18 + Vite + Tailwind", "Single-page app served by Nginx on port 3000.\nDashboard, sessions, diary, crisis support.")
+    Container(backend, "Spring Boot API", "Java 22 + Spring Boot 3.3.5", "REST API on port 8080.\nJWT auth, CBT business logic, AI service integration.")
+    Container(mcpServer, "MCP Server", "Spring AI MCP", "Exposes 12 tools, 7 resources, 3 prompts\nvia Model Context Protocol over stdio.")
+    ContainerDb(db, "H2 Database", "H2 File-mode", "Persists users, sessions, diary entries,\nsafety plans, chat messages.")
+}
+
+System_Ext(anthropic, "Anthropic Claude API", "claude-3-5-haiku-20241022")
+
+Rel(user, frontend, "Accesses", "HTTPS port 3000")
+Rel(aiClient, mcpServer, "Calls tools via", "MCP stdio")
+Rel(frontend, backend, "API calls", "JSON/REST HTTPS port 8080")
+Rel(backend, db, "Reads/writes", "JDBC")
+Rel(backend, anthropic, "AI completions", "HTTPS")
+Rel(mcpServer, backend, "Uses services", "Spring beans")
+
+SHOW_LEGEND()
+@enduml

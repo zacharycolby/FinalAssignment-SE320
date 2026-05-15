@@ -1,0 +1,41 @@
+@startuml c4-deployment
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title Deployment Diagram — AWS EC2 with Docker Compose
+
+Deployment_Node(internet, "Internet", "Public network") {
+    Person(user, "User", "Web browser")
+    Person(aiClient, "AI Client", "Claude Desktop MCP client")
+}
+
+Deployment_Node(aws, "AWS Cloud", "Amazon Web Services") {
+    Deployment_Node(ec2, "EC2 Instance (t3.medium)", "Ubuntu 22.04 LTS, Elastic IP") {
+        Deployment_Node(sg, "Security Group", "Inbound: 22 (SSH), 3000 (HTTP), 8080 (HTTP)") {
+            Deployment_Node(compose, "Docker Compose", "therapy_net bridge network") {
+                Container(frontend, "digital-therapy-frontend", "Nginx:1.27-alpine\nPort 3000", "React SPA")
+                Container(backend, "digital-therapy-backend", "Eclipse Temurin JRE 21\nPort 8080", "Spring Boot API + MCP Server")
+            }
+            Deployment_Node(vol, "Docker Volume: therapy_data", "Persistent H2 data") {
+                ContainerDb(db, "therapydb", "H2 file-mode", "/app/data/therapydb.mv.db")
+            }
+        }
+    }
+}
+
+Deployment_Node(anthropicCloud, "Anthropic", "External Cloud") {
+    System_Ext(anthropicApi, "Claude API", "claude-3-5-haiku-20241022")
+}
+
+Deployment_Node(ghcr, "GitHub Container Registry", "ghcr.io") {
+    System_Ext(images, "Docker Images", "digital-therapy-backend:latest\ndigital-therapy-frontend:latest")
+}
+
+Rel(user, frontend, "HTTPS", "port 3000")
+Rel(aiClient, backend, "MCP stdio", "port 8080")
+Rel(frontend, backend, "REST API proxy", "Docker network / port 8080")
+Rel(backend, db, "JDBC", "File volume mount")
+Rel(backend, anthropicApi, "HTTPS", "api.anthropic.com")
+Rel(ec2, images, "docker compose pull", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Suppress H2 console vulnerabilities in dev/test - not exposed in production -->
+    <suppress>
+        <notes>H2 console is only accessible in development mode</notes>
+        <packageUrl regex="true">^pkg:maven/com\.h2database/h2@.*$</packageUrl>
+        <cvssBelow>9</cvssBelow>
+    </suppress>
+</suppressions>

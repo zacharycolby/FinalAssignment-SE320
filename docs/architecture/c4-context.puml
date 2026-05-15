@@ -1,0 +1,18 @@
+@startuml c4-context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title System Context — Digital Therapy Assistant
+
+Person(user, "Patient / Student", "Uses the web app for CBT exercises,\nthought journaling, and crisis support")
+Person(aiClient, "AI Client", "Claude Desktop or other MCP client\naccessing therapy tools via MCP protocol")
+
+System(dta, "Digital Therapy Assistant", "Web-based CBT therapy platform.\nProvides AI-guided sessions, thought diary,\nprogress tracking, and crisis support.")
+
+System_Ext(anthropic, "Anthropic Claude API", "Provides AI chat completions,\nthought analysis, and crisis detection")
+
+Rel(user, dta, "Uses", "HTTPS / port 3000")
+Rel(aiClient, dta, "Connects via", "MCP stdio protocol")
+Rel(dta, anthropic, "Calls for AI responses", "HTTPS / REST API")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,59 @@
+@startuml c4-component
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Component Diagram — Spring Boot Backend
+
+Container_Boundary(backend, "Spring Boot Backend") {
+    Component(secFilter, "JWT Auth Filter", "Spring Security", "Validates Bearer tokens on every request")
+    Component(authCtrl, "AuthController", "REST Controller", "POST /api/auth/register|login|refresh")
+    Component(sessionCtrl, "SessionController", "REST Controller", "GET/POST /api/sessions/**")
+    Component(diaryCtrl, "DiaryController", "REST Controller", "CRUD /api/diary/**")
+    Component(progressCtrl, "ProgressController", "REST Controller", "GET /api/progress/**")
+    Component(crisisCtrl, "CrisisController", "REST Controller", "GET/POST /api/crisis/**")
+
+    Component(authSvc, "AuthService", "Spring Service", "Register, login, JWT generation")
+    Component(sessionSvc, "TherapySessionService", "Spring Service", "Session lifecycle, chat history")
+    Component(diarySvc, "DiaryService", "Spring Service", "CRUD + AI thought analysis")
+    Component(progressSvc, "ProgressService", "Spring Service", "Weekly metrics and insights")
+    Component(crisisSvc, "CrisisService", "Spring Service", "Risk detection, safety plans")
+    Component(aiSvc, "AiService", "Spring Service", "Anthropic API wrapper — chat, analysis, summary")
+
+    Component(mcpServer, "TherapyMcpServer", "MCP Tools (12)", "Exposes all therapy operations as MCP tools")
+    Component(mcpResources, "McpResourcesAndPrompts", "MCP Resources (7) + Prompts (3)", "URI-based resources and prompt templates")
+
+    Component(repos, "JPA Repositories", "Spring Data JPA", "UserRepo, SessionRepo, DiaryRepo,\nSafetyPlanRepo, CopingStrategyRepo, etc.")
+}
+
+ContainerDb(db, "H2 Database", "File-mode")
+System_Ext(anthropic, "Anthropic Claude API")
+
+Rel(secFilter, authCtrl, "Passes authenticated requests")
+Rel(authCtrl, authSvc, "Delegates to")
+Rel(sessionCtrl, sessionSvc, "Delegates to")
+Rel(diaryCtrl, diarySvc, "Delegates to")
+Rel(progressCtrl, progressSvc, "Delegates to")
+Rel(crisisCtrl, crisisSvc, "Delegates to")
+
+Rel(sessionSvc, aiSvc, "AI chat/summary")
+Rel(diarySvc, aiSvc, "AI distortion analysis")
+Rel(progressSvc, aiSvc, "AI weekly insights")
+Rel(crisisSvc, aiSvc, "AI crisis detection")
+
+Rel(mcpServer, sessionSvc, "Uses")
+Rel(mcpServer, diarySvc, "Uses")
+Rel(mcpServer, crisisSvc, "Uses")
+Rel(mcpServer, progressSvc, "Uses")
+Rel(mcpResources, sessionSvc, "Reads")
+Rel(mcpResources, diarySvc, "Reads")
+
+Rel(authSvc, repos, "Reads/writes")
+Rel(sessionSvc, repos, "Reads/writes")
+Rel(diarySvc, repos, "Reads/writes")
+Rel(crisisSvc, repos, "Reads/writes")
+Rel(progressSvc, repos, "Reads")
+
+Rel(repos, db, "JDBC")
+Rel(aiSvc, anthropic, "HTTPS REST")
+
+SHOW_LEGEND()
+@enduml

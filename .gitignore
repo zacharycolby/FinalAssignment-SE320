@@ -1,38 +1,35 @@
-# Maven
+# Maven build output
 target/
-!.mvn/wrapper/maven-wrapper.jar
+*.jar
+*.war
 *.class
 
-# Environment
+# Environment variables / secrets
 .env
-*.env.local
+*.pem
+*.key
 
-# IDE
-.idea/
-*.iml
-.vscode/
-*.swp
-
-# Node / Frontend
+# Node modules
+node_modules/
 frontend/node_modules/
+
+# Vite build output
 frontend/dist/
 frontend/.vite/
 
-# Docker
-.docker/
-
-# H2 database files
-data/
-*.mv.db
-*.trace.db
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.DS_Store
 
 # Logs
 *.log
 logs/
 
-# OS
-.DS_Store
-Thumbs.db
-
-# Security reports
-dependency-check-report.*
+# H2 database files
+*.db
+*.mv.db
+*.trace.db

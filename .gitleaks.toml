@@ -1,0 +1,5 @@
+[allowlist]
+description = "Ignore false positives in architecture diagrams"
+paths = [
+    '''docs/architecture/.*\.puml'''
+]
